@@ -25,6 +25,9 @@ só funciona no Android.
 - **Links da Família:** em cada cidade há o card "🔗 Links da Família". Dá pra adicionar um link pelo
   botão ou, no Android, pelo Instagram: **Compartilhar → Alemanha 27**. O app abre com o link
   preenchido; é só escolher cidade, categoria e quem indicou. O × remove o link para todos.
+- **Queremos fazer / ver (aba ⭐ Queremos):** todos os Links da Família num lugar só, separados por
+  cidade, com filtro e o botão "➕ Adicionar link". Tem a opção de cidade "🌍 Geral" para o que não é de
+  uma cidade específica. O ✓ marca "já fizemos" (chave `feito-l<d>`) e joga o item para o fim da lista.
 - **Cronograma:** cada dia tem um botão ✓ para marcar o que já foi feito (fica riscado também no
   calendário). "➕ Adicionar atividade" (no topo ou em cada dia) pede dia, horário opcional e
   atividade; ela aparece no dia do cronograma (cria o card se o dia não tinha) e como etiqueta roxa

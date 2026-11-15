@@ -526,6 +526,19 @@
         .fl-modal.open { display: flex; }
         .fl-sheet { background: var(--card-bg); color: var(--text); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; box-shadow: 0 -4px 20px rgba(0,0,0,0.3); }
         .fl-sheet h3 { font-size: 11pt; color: var(--primary); margin-bottom: 10px; }
+        /* ABA QUEREMOS */
+        .wl-intro { font-size: 8.5pt; color: var(--text-light); margin-bottom: 10px; line-height: 1.4; }
+        .wl-add { width: 100%; justify-content: center; padding: 10px; font-size: 10pt; cursor: pointer; margin-bottom: 10px; background: var(--secondary); color: #fff; border-color: var(--secondary); }
+        .wl-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .wl-filter { padding: 6px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font-size: 8.5pt; cursor: pointer; }
+        .wl-filter.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .wl-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+        .wl-row:last-child { border-bottom: none; }
+        .wl-row a { flex: 1; min-width: 0; color: var(--text); text-decoration: none; font-size: 10pt; }
+        .wl-row a .wl-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+        .wl-row a .wl-meta { display: block; font-size: 7.5pt; color: var(--text-light); }
+        .wl-row.done a .wl-title { text-decoration: line-through; color: var(--text-light); }
+        .wl-count { font-size: 8pt; color: var(--text-light); font-weight: normal; }
         /* CRONOGRAMA: feito + atividades da família */
         .day-header { gap: 6px; }
         .day-header .day-date { flex: 1; }
@@ -614,6 +627,7 @@
 <div class="app-tabs">
     <button class="theme-tab-btn" onclick="toggleTheme()" id="theme-btn" title="Alternar tema">🌙</button>
     <button class="tab-btn active" onclick="switchTab('tab-calendario')">📅 Calendário</button>
+    <button class="tab-btn" onclick="switchTab('tab-queremos')">⭐ Queremos</button>
     <button class="tab-btn" onclick="switchTab('tab-berlim')">🇩🇪 Berlim</button>
     <button class="tab-btn" onclick="switchTab('tab-copenhague')">🇩🇰 Copenhague</button>
     <button class="tab-btn" onclick="switchTab('tab-wroclaw')">🇵🇱 Wroclaw</button>
@@ -788,6 +802,15 @@
             </tbody>
         </table>
     </div>
+</div>
+
+<!-- ABA: QUEREMOS FAZER / VER (todos os Links da Família num lugar só) -->
+<div id="tab-queremos" class="tab-content">
+    <h2><span>⭐ Queremos fazer / ver</span></h2>
+    <p class="wl-intro">Coloque aqui links de passeios, comidas e lugares que alguém quer conhecer. Toque no ✓ quando já tiverem feito. Também dá para mandar direto do Instagram: <strong>Compartilhar → Alemanha 27</strong>.</p>
+    <button class="btn-link wl-add" onclick="openLinkForm({ fromWishlist: true })">➕ Adicionar link</button>
+    <div class="wl-filters" id="wl-filters"></div>
+    <div id="wl-list"><div class="fl-empty">Carregando...</div></div>
 </div>
 
 <!-- ABA 2: BERLIM -->
@@ -1416,10 +1439,8 @@
 
     document.getElementById(tabId).classList.add('active');
 
-    const btnIndex = {'tab-calendario': 0, 'tab-berlim': 1, 'tab-copenhague': 2, 'tab-wroclaw': 3, 'tab-checklist': 4, 'tab-voos': 5, 'tab-alemao': 6, 'tab-cronograma': 7}[tabId];
-    if(btnIndex !== undefined) {
-        document.querySelectorAll('.tab-btn')[btnIndex].classList.add('active');
-    }
+    const tabBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+    if (tabBtn) tabBtn.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     // Lógica para trocar a cidade do topo
@@ -1526,6 +1547,7 @@
             updateProgress();
             renderFamilyLinks(data);
             renderSchedule(data);
+            renderWishlist();
         } catch (error) {
             console.error("Erro ao carregar checklist:", error);
         }
@@ -1572,7 +1594,8 @@
     const FL_CITIES = [
         { id: 'berlim', label: '🇩🇪 Berlim' },
         { id: 'copenhague', label: '🇩🇰 Copenhague' },
-        { id: 'wroclaw', label: '🇵🇱 Wroclaw' }
+        { id: 'wroclaw', label: '🇵🇱 Wroclaw' },
+        { id: 'geral', label: '🌍 Geral / qualquer cidade' }
     ];
     const FL_CATS = [
         { id: 'comida', label: '🍔 Comida', icon: '🍽️' },
@@ -1647,6 +1670,8 @@
             else delete records[k];
         });
 
+        renderWishlist(records);
+
         FL_CITIES.forEach(city => {
             const list = document.querySelector(`#fl-card-${city.id} .fl-list`);
             if (!list) return;
@@ -1704,7 +1729,9 @@
             FL_CATS.forEach(c => catSel.add(new Option(c.label, c.id)));
         }
         const visibleCity = FL_CITIES.find(c => document.getElementById(`tab-${c.id}`)?.classList.contains('active'));
-        citySel.value = prefill.city || (visibleCity ? visibleCity.id : 'berlim');
+        const wlActive = document.getElementById('tab-queremos').classList.contains('active');
+        flFromWishlist = !!prefill.fromWishlist || wlActive;
+        citySel.value = prefill.city || (visibleCity ? visibleCity.id : (wlFilter !== 'todas' ? wlFilter : 'berlim'));
         catSel.value = 'comida';
         document.getElementById('fl-url').value = prefill.url || '';
         document.getElementById('fl-title').value = prefill.title || '';
@@ -1735,12 +1762,88 @@
         const key = LINK_PREFIX + b64urlEncode(JSON.stringify(rec));
         flPendingAdd.set(key, { rec, until: Date.now() + 120000 });
         closeLinkForm();
-        switchTab(`tab-${rec.c}`);
-        renderFamilyLinks();
-        document.getElementById(`fl-card-${rec.c}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (flFromWishlist || rec.c === 'geral') {
+            switchTab('tab-queremos');
+            renderFamilyLinks();
+        } else {
+            switchTab(`tab-${rec.c}`);
+            renderFamilyLinks();
+            document.getElementById(`fl-card-${rec.c}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
         await saveChecklistState(key, true);
         flToast('Link salvo para a família ✔');
         setTimeout(loadChecklistState, 2000);
+    }
+
+    // ================= ABA QUEREMOS =================
+    // Mostra todos os Links da Família juntos, por cidade. O ✓ "já fizemos" é a chave "feito-l<d>".
+    let wlFilter = 'todas';
+    let flFromWishlist = false;
+    let wlLastRecords = {};
+    const linkDoneKey = (r) => `${DONE_PREFIX}l${r.d}`;
+
+    function renderWishlist(records) {
+        if (records) wlLastRecords = records;
+        const all = Object.entries(wlLastRecords).filter(([, r]) => r);
+        const box = document.getElementById('wl-filters');
+        const list = document.getElementById('wl-list');
+        if (!box || !list) return;
+
+        const opts = [{ id: 'todas', label: 'Todas' }].concat(FL_CITIES.map(c => ({ id: c.id, label: c.label.replace(' / qualquer cidade', '') })));
+        box.innerHTML = '';
+        opts.forEach(o => {
+            const n = o.id === 'todas' ? all.length : all.filter(([, r]) => (r.c || 'geral') === o.id).length;
+            if (o.id !== 'todas' && !n && wlFilter !== o.id) return;
+            const b = document.createElement('button');
+            b.className = 'wl-filter' + (wlFilter === o.id ? ' active' : '');
+            b.innerText = `${o.label} (${n})`;
+            b.onclick = () => { wlFilter = o.id; renderWishlist(); };
+            box.appendChild(b);
+        });
+
+        list.innerHTML = '';
+        const cities = FL_CITIES.filter(c => wlFilter === 'todas' || wlFilter === c.id);
+        let shown = 0;
+        cities.forEach(city => {
+            const mine = all.filter(([, r]) => (FL_CITIES.some(c => c.id === r.c) ? r.c : 'geral') === city.id);
+            if (!mine.length) return;
+            // não feitos primeiro, depois por data
+            mine.sort((a, b) => (isDone(linkDoneKey(a[1])) - isDone(linkDoneKey(b[1]))) || ((a[1].d || 0) - (b[1].d || 0)));
+            const card = document.createElement('div');
+            card.className = 'card-box family-links';
+            const left = mine.filter(([, r]) => !isDone(linkDoneKey(r))).length;
+            const h = document.createElement('h3');
+            h.innerHTML = `${city.label.replace(' / qualquer cidade', '')} <span class="wl-count">· ${left} de ${mine.length} por fazer</span>`;
+            card.appendChild(h);
+            mine.forEach(([key, r]) => {
+                const cat = FL_CATS.find(c => c.id === r.k) || FL_CATS[FL_CATS.length - 1];
+                const done = isDone(linkDoneKey(r));
+                const row = document.createElement('div');
+                row.className = 'wl-row' + (done ? ' done' : '') + (flPendingAdd.has(key) ? ' fl-pending' : '');
+                const chk = makeCheck(linkDoneKey(r), false);
+                chk.title = 'Já fizemos';
+                chk.classList.toggle('on', done);
+                const a = document.createElement('a');
+                a.href = r.u; a.target = '_blank'; a.rel = 'noopener';
+                const t = document.createElement('span');
+                t.className = 'wl-title';
+                t.innerText = `${cat.icon} ${r.t}`;
+                const m = document.createElement('span');
+                m.className = 'wl-meta';
+                m.innerText = cat.label.replace(/^\S+\s/, '') + (r.p ? ` · indicado por ${r.p}` : '');
+                a.append(t, m);
+                const del = document.createElement('button');
+                del.className = 'fl-del';
+                del.title = 'Remover';
+                del.innerText = '×';
+                del.onclick = () => removeFamilyLink(key, r.t);
+                row.append(chk, a, del);
+                card.appendChild(row);
+                shown++;
+            });
+            list.appendChild(card);
+        });
+        if (!shown) list.innerHTML = '<div class="fl-empty">Nenhum link ainda. Toque em "Adicionar link" para colocar o primeiro.</div>';
     }
 
     async function removeFamilyLink(key, title) {
@@ -1908,6 +2011,7 @@
         const val = !isDone(key);
         crPendingDone.set(key, { val, until: Date.now() + 120000 });
         renderSchedule();
+        renderWishlist();
         await saveChecklistState(key, val);
     }
 
