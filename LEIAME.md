@@ -64,6 +64,15 @@ http://localhost:8000), fazer commit e push na `main`. Em cerca de 1 minuto o Gi
 os celulares pegam a versão nova na próxima abertura. Se mudar a lista de arquivos guardados
 offline, troque a versão do `CACHE` no `sw.js`.
 
+## Histórico de mudanças de voo
+
+O app mostra só o horário em vigor. O histórico fica aqui e nos e-mails da LATAM (marcador "Ferias" no
+Gmail pessoal do Erick).
+
+| Aviso | Voo | Antes | Agora | Situação |
+|---|---|---|---|---|
+| 16/12/2026, LATAM (compra LA9576993SREV) | 13/02 · LA8701 / Lufthansa 193 BER→FRA | 17:40 → 18:50 | 14:40 → 15:50 | App atualizado em 20/12. Pedido ao consultor da CVC (Dalton) para remarcar mais perto das 17h–18h ou confirmar. Espera em FRA passou de 2h para ~5h (o TAM 8071 das 20:50 não mudou). |
+
 ## Decisões
 
 - **2026-11-06 · PWA no lugar de mandar APK a cada mudança.** O site no GitHub Pages é a fonte única.
